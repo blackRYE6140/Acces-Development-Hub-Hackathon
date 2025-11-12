@@ -1,0 +1,8 @@
+{
+    "out": "docs",
+    "exclude": "**/node_modules/**",
+    "includeDeclarations": true,
+    "theme": "default",
+    "tsconfig": "tsconfig.json"
+  }
+  

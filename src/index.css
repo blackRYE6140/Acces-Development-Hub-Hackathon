@@ -1,0 +1,115 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 240 100% 99%;
+    --foreground: 240 12% 10%;
+
+    --card: 240 100% 99%;
+    --card-foreground: 240 12% 10%;
+
+    --popover: 240 100% 99%;
+    --popover-foreground: 240 12% 10%;
+
+    --primary: 220 90% 56%; /* Bleu moderne */
+    --primary-foreground: 220 40% 98%;
+
+    --secondary: 240 20% 92%;
+    --secondary-foreground: 240 45% 15%;
+
+    --muted: 240 15% 90%;
+    --muted-foreground: 240 12% 40%;
+
+    --accent: 240 20% 92%;
+    --accent-foreground: 240 45% 15%;
+
+    --destructive: 0 75% 50%;
+    --destructive-foreground: 240 40% 98%;
+
+    --border: 240 20% 85%;
+    --input: 240 20% 85%;
+    --ring: 220 90% 56%; /* Bleu moderne */
+
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    --background: 240 12% 10%;
+    --foreground: 240 40% 98%;
+
+    --card: 240 12% 10%;
+    --card-foreground: 240 40% 98%;
+
+    --popover: 240 12% 10%;
+    --popover-foreground: 240 40% 98%;
+
+    --primary: 220 85% 62%; /* Bleu moderne */
+    --primary-foreground: 220 45% 15%;
+
+    --secondary: 240 25% 18%;
+    --secondary-foreground: 240 40% 98%;
+
+    --muted: 240 25% 18%;
+    --muted-foreground: 240 20% 70%;
+
+    --accent: 240 25% 18%;
+    --accent-foreground: 240 40% 98%;
+
+    --destructive: 0 65% 40%;
+    --destructive-foreground: 240 40% 98%;
+
+    --border: 240 25% 18%;
+    --input: 240 25% 18%;
+    --ring: 220 85% 62%; /* Bleu moderne */
+  }
+}
+
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+
+/* Styles pour les badges de statut */
+.badge-success {
+  @apply bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100;
+}
+
+.badge-warning {
+  @apply bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100;
+}
+
+.badge-error {
+  @apply bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100;
+}
+
+.badge-info {
+  @apply bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100;
+}
+
+/* Transitions pour le mode sombre/clair */
+.dark-transition {
+  @apply transition-colors duration-300;
+}
+
+/* Styles pour les formulaires */
+input,
+select,
+textarea {
+  @apply dark-transition;
+}
+
+/* Styles pour les cartes et conteneurs */
+.card,
+.container,
+.dropdown-content {
+  @apply dark-transition;
+}
+
