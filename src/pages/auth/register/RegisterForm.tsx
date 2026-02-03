@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { useToast } from "@/components/ui/use-toast"
 import { Eye, EyeOff, Loader2 } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { authService } from "@/services/authService"
 import { Checkbox } from "@/components/ui/checkbox"
 
 // Schéma de validation pour le formulaire d'inscription
@@ -54,32 +55,38 @@ export function RegisterForm() {
   })
 
   // Fonction de soumission du formulaire
+  // Fonction de soumission du formulaire
   async function onSubmit(data: RegisterFormValues) {
     setIsLoading(true)
-    console.log(data)
-  
+
     try {
+      await authService.register({
+        name: data.name,
+        email: data.email,
+        password: data.password,
+        departement: data.department, // Mapping department -> departement
+      });
+
       // Affichage d'une notification de succès
       toast({
         title: 'Inscription terminée',
-        description: "Votre compte a été créé avec succès.",
+        description: "Votre compte a été créé avec succès. Vous pouvez maintenant vous connecter.",
       })
-  
+
       // Redirection vers la page de connexion après inscription
       navigate("/auth/login")
-    } catch (error) {
+    } catch (error: any) {
       // Gestion des erreurs avec affichage d'un message approprié
       toast({
         title: "Erreur d'inscription",
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        description: (error as any).response?.data?.message || "Une erreur est survenue lors de l'inscription.",
+        description: error.response?.data?.message || "Une erreur est survenue lors de l'inscription.",
         variant: "destructive",
       })
     } finally {
       setIsLoading(false)
     }
   }
-  
+
   return (
     <Card>
       <CardContent className="pt-6">

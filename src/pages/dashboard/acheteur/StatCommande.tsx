@@ -1,7 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ShoppingCart, Clock, CheckCircle, AlertTriangle } from "lucide-react"
 import { Badge } from "@/components/ui/badge" // Assurez-vous d'importer la composante Badge
-import { useState } from "react";
 
 interface StatCardProps {
   title: string;
@@ -35,7 +34,7 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, percentage, icon }) =
   );
 };
 
-export function StatCommande({data} : {data : any}) {
+export function StatCommande({ data }: { data: any }) {
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

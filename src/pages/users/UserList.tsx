@@ -1,37 +1,61 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Edit, Trash, Grid, List } from "lucide-react";
-import axiosInstance from "@/utils/axiosInstance";
+import { Search, Grid } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { toast } from "@/components/ui/use-toast";
+import { useToast } from "@/components/ui/use-toast";
+import { userService } from "@/services/userService";
 
 export function UserList() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [users, setUsers] = useState<any[]>([
-    { id: 1, name: "Alice Dupont", email: "alice@example.com", departement: "IT", role: "Admin", status: "Actif", image: "" },
-    { id: 2, name: "Jean Martin", email: "jean@example.com", departement: "RH", role: "Utilisateur", status: "Inactif", image: "" },
-    { id: 3, name: "Sophie Durant", email: "sophie@example.com", departement: "Finance", role: "Utilisateur", status: "Actif", image: "" }
-  ]);
-  const [viewMode, setViewMode] = useState("list");
+  const [users, setUsers] = useState<any[]>([]);
   const [selectedUser, setSelectedUser] = useState<any | null>(null);
   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    loadUsers();
+  }, []);
+
+  const loadUsers = async () => {
+    try {
+      const data = await userService.getAll();
+      setUsers(data);
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Impossible de charger les utilisateurs.",
+        variant: "destructive",
+      });
+    }
+  };
 
   const handleUserClick = (user: any) => {
     setSelectedUser(user);
     setIsRoleModalOpen(true);
   };
 
-  const handleRoleChange = (newRole: string) => {
-    setUsers(users.map(user => user.id === selectedUser.id ? { ...user, role: newRole } : user));
-    setIsRoleModalOpen(false);
-    setSelectedUser(null);
-    toast({
-      title: "Succès",
-      description: "Changement de rôle avec succès.",
-    });
+  const handleRoleChange = async (newRole: string) => {
+    if (!selectedUser) return;
+
+    try {
+      await userService.update(selectedUser.id, { role: newRole });
+
+      setUsers(users.map(user => user.id === selectedUser.id ? { ...user, role: newRole } : user));
+      setIsRoleModalOpen(false);
+      setSelectedUser(null);
+      toast({
+        title: "Succès",
+        description: "Changement de rôle avec succès.",
+      });
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Impossible de mettre à jour le rôle.",
+        variant: "destructive",
+      });
+    }
   };
 
   const filteredUsers = users.filter(

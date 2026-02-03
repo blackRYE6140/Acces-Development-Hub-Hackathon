@@ -1,85 +1,63 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogTrigger, DialogContent } from "@/components/ui/dialog";
+import { Search } from "lucide-react";
 import { CommandeForm } from "./CommandeForm";
 import { CommandeDetailsModal } from "./CommandeDetailsModal";
-
-// Type pour une commande
-type Commande = {
-  id: string;
-  title: string;
-  description: string;
-  status: "En cours" | "Livrée" | "Annulée";
-  price: number;
-  items: { name: string; quantity: number }[];
-};
-
-const initialCommandes: Commande[] = [
-  {
-    id: "CMD001",
-    title: "Commande de PC portables",
-    description: "10 PC portables pour l'équipe IT",
-    status: "En cours",
-    price: 5000,
-    items: [{ name: "PC portable", quantity: 10 }],
-  },
-  {
-    id: "CMD002",
-    title: "Commande de fournitures de bureau",
-    description: "Papeterie et consommables",
-    status: "Livrée",
-    price: 300,
-    items: [
-      { name: "Stylos", quantity: 100 },
-      { name: "Carnets", quantity: 50 },
-    ],
-  },
-  {
-    id: "CMD003",
-    title: "Commande de chaises ergonomiques",
-    description: "Chaises pour le nouvel espace de travail",
-    status: "Annulée",
-    price: 1200,
-    items: [{ name: "Chaise ergonomique", quantity: 15 }],
-  },
-];
+import { commandeService } from "@/services/commandeService";
+import { useToast } from "@/components/ui/use-toast";
 
 export function CommandeList() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [commandes, setCommandes] = useState(initialCommandes);
-  const [newPrice, setNewPrice] = useState<number | "">("");
-  const [selectedCommande, setSelectedCommande] = useState<string | null>(null);
-  const [selectedDetails, setSelectedDetails] = useState<Commande | null>(null); // Pour afficher les détails
+  const [commandes, setCommandes] = useState<any[]>([]);
+  const [selectedDetails, setSelectedDetails] = useState<any | null>(null);
+  const { toast } = useToast();
 
-  // Fonction pour ajouter une nouvelle commande
-  const addCommande = () => {
-    if (selectedCommande && newPrice !== "") {
-      const newCommande: Commande = {
-        id: `CMD${commandes.length + 1}`,
-        title: selectedCommande,
-        description: "Nouvelle commande ajoutée manuellement",
-        status: "En cours",
-        price: Number(newPrice),
-        items: [],
-      };
-      setCommandes((prev) => [...prev, newCommande]);
-      setNewPrice("");
-      setSelectedCommande(null);
+  useEffect(() => {
+    loadCommandes();
+  }, []);
+
+  const loadCommandes = async () => {
+    try {
+      const data = await commandeService.getAll();
+      setCommandes(data);
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Impossible de charger les commandes.",
+        variant: "destructive",
+      });
     }
   };
 
-  // Fonction pour changer le statut d'une commande
-  const changeStatus = (commandeId: string, status: "Livrée" | "Annulée") => {
-    setCommandes((prev) =>
-      prev.map((commande) => (commande.id === commandeId ? { ...commande, status } : commande))
-    );
+  const addCommande = async () => {
+    // Cette fonction semble incomplète dans le code original (ajoute manuellement)
+    // Pour l'instant on laisse vide ou on connecte au formulaire si besoin
+    loadCommandes();
+  };
+
+  const changeStatus = async (commandeId: string, status: string) => {
+    try {
+      await commandeService.update(parseInt(commandeId), { statut: status as any });
+
+      setCommandes((prev) =>
+        prev.map((commande) => (commande.id === commandeId ? { ...commande, statut: status } : commande))
+      );
+      toast({
+        title: "Succès",
+        description: "Statut mis à jour.",
+      });
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Impossible de mettre à jour le statut.",
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -107,7 +85,7 @@ export function CommandeList() {
                 <SelectItem value="Annulée">Annulée</SelectItem>
               </SelectContent>
             </Select>
-            <CommandeForm onAddCommande={addCommande}/>
+            <CommandeForm onAddCommande={addCommande} />
           </div>
         </div>
 
@@ -125,39 +103,41 @@ export function CommandeList() {
             </TableHeader>
             <TableBody>
               {commandes
-                .filter((commande) => statusFilter === "all" || commande.status === statusFilter)
-                .filter((commande) => commande.title.toLowerCase().includes(searchTerm.toLowerCase()))
+                .filter((commande) => statusFilter === "all" || commande.statut === statusFilter)
+                //.filter((commande) => commande.title.toLowerCase().includes(searchTerm.toLowerCase()))
                 .map((commande) => (
                   <TableRow key={commande.id} onClick={() => setSelectedDetails(commande)}>
-                    <TableCell className="font-medium">{commande.id}</TableCell>
-                    <TableCell>{commande.title}</TableCell>
-                    <TableCell>{commande.description}</TableCell>
-                    <TableCell>{commande.price} €</TableCell>
+                    <TableCell className="font-medium">{commande.reference}</TableCell>
+                    <TableCell>{commande.demande?.titre || "Commande directe"}</TableCell>
+                    <TableCell>{commande.notes || "-"}</TableCell>
+                    <TableCell>{commande.montant} €</TableCell>
                     <TableCell>
                       <Badge
                         variant={
-                          commande.status === "Livrée"
+                          commande.statut === "livree"
                             ? "success"
-                            : commande.status === "En cours"
+                            : commande.statut === "en_cours" || commande.statut === "validee"
                               ? "default"
-                              : commande.status === "Annulée"
+                              : commande.statut === "annulee"
                                 ? "destructive"
                                 : "secondary"
                         }
-                      >{commande.status}</Badge>
+                      >{commande.statut}</Badge>
                     </TableCell>
                     <TableCell>
                       <Select
-                        value={commande.status}
-                        onValueChange={(newStatus) => changeStatus(commande.id, newStatus as "Livrée" | "Annulée")}
+                        value={commande.statut}
+                        onValueChange={(newStatus) => changeStatus(commande.id, newStatus)}
                       >
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="En cours">En cours</SelectItem>
-                          <SelectItem value="Livrée">Livrée</SelectItem>
-                          <SelectItem value="Annulée">Annulée</SelectItem>
+                          <SelectItem value="en_attente">En attente</SelectItem>
+                          <SelectItem value="validee">Validée</SelectItem>
+                          <SelectItem value="en_cours">En cours</SelectItem>
+                          <SelectItem value="livree">Livrée</SelectItem>
+                          <SelectItem value="annulee">Annulée</SelectItem>
                         </SelectContent>
                       </Select>
                     </TableCell>
@@ -167,7 +147,7 @@ export function CommandeList() {
           </Table>
         </div>
 
-        <CommandeDetailsModal selectedDetails={selectedDetails}  onClose={() => setSelectedDetails(null)}/>
+        <CommandeDetailsModal selectedDetails={selectedDetails} onClose={() => setSelectedDetails(null)} />
       </CardContent>
     </Card>
   );

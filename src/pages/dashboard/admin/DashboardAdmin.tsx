@@ -17,7 +17,7 @@ export default function DashboardAdmin() {
     },
   });
 
-  const [data, setData] = useState(null);
+  const [data, setData] = useState<any>(null);
   const selectedDate = form.watch("date"); // Récupère la date sélectionnée
 
   useEffect(() => {
@@ -60,10 +60,10 @@ export default function DashboardAdmin() {
         </div>
 
         <span className="text-primary">Validations</span>
-        <StatValidation />
+        <StatValidation data={data?.validations || {}} />
         <span className="text-primary">Commandes</span>
-        <StatCommande />
-        <StatFournisseur />
+        <StatCommande data={data?.commandes || {}} />
+        <StatFournisseur data={data?.fournisseurCount || 0} />
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <ValidationAttente />

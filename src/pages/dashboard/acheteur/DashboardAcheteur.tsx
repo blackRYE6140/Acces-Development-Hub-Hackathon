@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { AppLayout } from "@/pages/layout/AppLayout";
 import { ValidationAttente } from "./ValidationAttente";
-import { StatistiqueAcheteur } from "./StatistiqueAcheteur";
 import { CommandeAttente } from "./CommandeAttente";
 import { StatFournisseur } from "./StatFournisseur";
 import { StatValidation } from "./StatValidation";
@@ -11,12 +10,6 @@ import { Form, FormControl, FormField, FormItem, FormMessage } from "@/component
 import { Input } from "@/components/ui/input";
 import axiosInstance from "@/utils/axiosInstance";
 
-interface Validations {
-  total: number;
-  enAttente: number;
-  valide: number;
-  rejete: number;
-}
 
 export default function DashboardAcheteur() {
   const form = useForm({
@@ -25,7 +18,6 @@ export default function DashboardAcheteur() {
     },
   });
 
-  const [data, setData] = useState(null);
   const [commandes, setCommandes] = useState({
     total: 0,
     enAttente: 0,
@@ -54,7 +46,6 @@ export default function DashboardAcheteur() {
         const response = await axiosInstance.post("/responsable/dashboard", { date: selectedDate });
         const result = response.data;
 
-        setData(result);
         setCommandes(result.commandes);
         setValidations(result.validations);
         setFrCount(result.fournisseurCount);

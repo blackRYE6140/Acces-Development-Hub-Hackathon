@@ -1,6 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { CheckCircle, XCircle } from "lucide-react"
 
 export function PendingApprovals() {
@@ -51,7 +50,7 @@ export function PendingApprovals() {
           <div
             key={approval.id}
             className="flex flex-col space-y-3 rounded-lg border p-4 sm:flex-row sm:space-x-4 sm:space-y-0"
-          > 
+          >
             <div className="flex-1 space-y-1">
               <p className="text-sm font-medium">{approval.title}</p>
               <div className="flex items-center text-xs text-muted-foreground">

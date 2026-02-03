@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 export function DashboardRecent({ materiels }: { materiels: any[] }) {
 
@@ -24,7 +24,7 @@ export function DashboardRecent({ materiels }: { materiels: any[] }) {
             className="flex flex-col space-y-3 rounded-lg border p-4 sm:flex-row sm:space-x-4 sm:space-y-0"
           >
             <div className="flex-1 space-y-1">
-              <p className="text-sm font-medium">{approval.name+" "+approval.quantity+" "+approval.unit}</p>
+              <p className="text-sm font-medium">{approval.name + " " + approval.quantity + " " + approval.unit}</p>
               <div className="flex items-center text-xs text-muted-foreground">
                 <span>{approval.id}</span>
                 <span className="mx-1">•</span>

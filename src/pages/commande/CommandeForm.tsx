@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,31 +9,83 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Plus, X } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
+import { commandeService } from "@/services/commandeService";
+import { fournisseurService } from "@/services/fournisseurService";
+import { demandeService } from "@/services/demandeService";
 
 const commandeSchema = z.object({
-  validation: z.string().min(1, "Veuillez sélectionner une validation"),
-  prix: z.number().min(1, "Le prix doit être supérieur à 0"),
+  fournisseurId: z.string().min(1, "Veuillez sélectionner un fournisseur"),
+  demandeId: z.string().optional(),
+  montant: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
+    message: "Le montant doit être supérieur à 0",
+  }),
+  dateLivraisonPrevue: z.string().optional(),
+  notes: z.string().optional(),
 });
 
 type CommandeFormData = z.infer<typeof commandeSchema>;
 
-export function CommandeForm({ onAddCommande } : {onAddCommande : (data: CommandeFormData) => void }) {
+export function CommandeForm({ onAddCommande }: { onAddCommande: () => void }) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [fournisseurs, setFournisseurs] = useState<any[]>([]);
+  const [demandes, setDemandes] = useState<any[]>([]);
 
   const form = useForm<CommandeFormData>({
     resolver: zodResolver(commandeSchema),
+    defaultValues: {
+      fournisseurId: "",
+      demandeId: "",
+      montant: "",
+      dateLivraisonPrevue: "",
+      notes: ""
+    }
   });
 
-  const onSubmit = async (data: CommandeFormData) => {
+  useEffect(() => {
+    if (isDialogOpen) {
+      loadData();
+    }
+  }, [isDialogOpen]);
+
+  const loadData = async () => {
     try {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const [fournisseursData, demandesData] = await Promise.all([
+        fournisseurService.getAll(),
+        demandeService.getAll()
+      ]);
+      setFournisseurs(fournisseursData);
+      // Filtrer les demandes qui peuvent être commandées (ex: en_attente ou approuvee)
+      setDemandes(demandesData.filter((d: any) => d.statut === 'en_attente' || d.statut === 'approuvee'));
+    } catch (error) {
+      console.error("Erreur chargement données", error);
+    }
+  };
+
+  const onSubmit = async (data: CommandeFormData) => {
+    setIsLoading(true);
+    try {
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      if (!user.id) {
+        toast({ title: "Erreur", description: "Utilisateur non identifié", variant: "destructive" });
+        return;
+      }
+
+      await commandeService.create({
+        fournisseurId: parseInt(data.fournisseurId),
+        demandeId: data.demandeId ? parseInt(data.demandeId) : undefined,
+        montant: parseFloat(data.montant),
+        dateLivraisonPrevue: data.dateLivraisonPrevue,
+        notes: data.notes,
+        userId: user.id
+      });
+
       toast({ title: "Succès", description: "Commande ajoutée avec succès." });
       setIsDialogOpen(false);
       form.reset();
-      onAddCommande(data);
+      onAddCommande();
     } catch (error) {
-      toast({ title: "Erreur", description: "Une erreur est survenue.", variant: "destructive" });
+      toast({ title: "Erreur", description: "Une erreur est survenue lors de la création.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
@@ -61,7 +113,7 @@ export function CommandeForm({ onAddCommande } : {onAddCommande : (data: Command
               Nouvelle commande
             </DialogPrimitive.Title>
             <DialogPrimitive.Description className="text-sm text-gray-500 mb-4">
-              Sélectionnez une validation et ajoutez un prix.
+              Liez une demande ou créez une commande directe.
             </DialogPrimitive.Description>
 
             <Form {...form}>
@@ -69,21 +121,21 @@ export function CommandeForm({ onAddCommande } : {onAddCommande : (data: Command
                 <div className="grid gap-4 py-2">
                   <FormField
                     control={form.control}
-                    name="validation"
+                    name="fournisseurId"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Fournisseur</FormLabel>
                         <FormControl>
                           <Select value={field.value} onValueChange={field.onChange}>
                             <SelectTrigger className="w-full">
-                              <SelectValue placeholder="Sélectionner une fournisseur" />
+                              <SelectValue placeholder="Sélectionner un fournisseur" />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="id 1">
-                                <div className="flex py-4">
-                                  <p>Finoana Hasina</p>
-                                </div>
-                              </SelectItem>
+                              {fournisseurs.map(fournisseur => (
+                                <SelectItem key={fournisseur.id} value={fournisseur.id.toString()}>
+                                  {fournisseur.nom}
+                                </SelectItem>
+                              ))}
                             </SelectContent>
                           </Select>
                         </FormControl>
@@ -93,19 +145,22 @@ export function CommandeForm({ onAddCommande } : {onAddCommande : (data: Command
                   />
                   <FormField
                     control={form.control}
-                    name="validation"
+                    name="demandeId"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Demande validé</FormLabel>
+                        <FormLabel>Demande (Optionnel)</FormLabel>
                         <FormControl>
                           <Select value={field.value} onValueChange={field.onChange}>
                             <SelectTrigger className="w-full">
-                              <SelectValue placeholder="Sélectionner une demande validé" />
+                              <SelectValue placeholder="Lier à une demande" />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="id 1">Demande validé 1</SelectItem>
-                              <SelectItem value="id 2">Demande validé 2</SelectItem>
-                              <SelectItem value="id 3">Demande validé 3</SelectItem>
+                              <SelectItem value="0">Aucune (Commande directe)</SelectItem>
+                              {demandes.map(demande => (
+                                <SelectItem key={demande.id} value={demande.id.toString()}>
+                                  {demande.titre} ({demande.quantite} {demande.unite})
+                                </SelectItem>
+                              ))}
                             </SelectContent>
                           </Select>
                         </FormControl>
@@ -116,12 +171,26 @@ export function CommandeForm({ onAddCommande } : {onAddCommande : (data: Command
 
                   <FormField
                     control={form.control}
-                    name="prix"
+                    name="montant"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Prix Total</FormLabel>
+                        <FormLabel>Montant Total (€)</FormLabel>
                         <FormControl>
-                          <Input type="number" placeholder="Ajouter un prix" {...field} />
+                          <Input type="number" placeholder="Ex: 500" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="dateLivraisonPrevue"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Date de livraison prévue</FormLabel>
+                        <FormControl>
+                          <Input type="date" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -133,7 +202,7 @@ export function CommandeForm({ onAddCommande } : {onAddCommande : (data: Command
                   <DialogPrimitive.Close asChild>
                     <Button variant="outline" disabled={isLoading}>Annuler</Button>
                   </DialogPrimitive.Close>
-                  <Button type="submit" disabled={isLoading}>{isLoading ? "Commande..." : "Commander"}</Button>
+                  <Button type="submit" disabled={isLoading}>{isLoading ? "Création..." : "Commander"}</Button>
                 </div>
               </form>
             </Form>

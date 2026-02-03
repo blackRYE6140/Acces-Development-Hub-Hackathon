@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { ShoppingCart, Clock, CheckCircle, AlertTriangle } from "lucide-react"
+import { ShoppingCart, CheckCircle, AlertTriangle } from "lucide-react"
 import { Badge } from "@/components/ui/badge" // Assurez-vous d'importer la composante Badge
 
 interface StatCardProps {
@@ -34,7 +34,7 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, percentage, icon }) =
   );
 };
 
-export function StatFournisseur({data} : {data : number}) {
+export function StatFournisseur({ data }: { data: number }) {
   return (
     <div className="grid">
       <StatCard
@@ -43,7 +43,7 @@ export function StatFournisseur({data} : {data : number}) {
         percentage={14}
         icon={<ShoppingCart className="h-4 w-4 text-muted-foreground" />}
       />
-      
+
     </div>
   );
 }

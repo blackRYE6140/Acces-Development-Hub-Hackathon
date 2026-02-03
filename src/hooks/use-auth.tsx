@@ -6,7 +6,7 @@ type User = {
   id: string
   name: string
   email: string
-  password: string
+  password?: string
   status: string
   departement: string
   role: string
@@ -25,9 +25,9 @@ const AuthContext = createContext<AuthContextType>({
   user: null,
   isAuthenticated: false,
   isLoading: true,
-  login: () => {},
-  token : "",
-  logout: () => {},
+  login: () => { },
+  token: "",
+  logout: () => { },
 })
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -48,8 +48,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setIsLoading(false)
   }, [])
-  
-  const login = (userData: User, token : string) => {
+
+  const login = (userData: User, token: string) => {
     setUser(userData)
     setToken(token)
     localStorage.setItem("user", JSON.stringify(userData))

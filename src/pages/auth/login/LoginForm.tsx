@@ -1,17 +1,17 @@
-import { useState } from "react" 
-import { useNavigate } from "react-router-dom" 
-import { Link } from "react-router-dom" 
-import { zodResolver } from "@hookform/resolvers/zod" 
-import { useForm } from "react-hook-form" 
-import * as z from "zod" 
-import { Button } from "@/components/ui/button" 
-import { Input } from "@/components/ui/input" 
-import { Label } from "@/components/ui/label" 
-import { Checkbox } from "@/components/ui/checkbox" 
-import { Card, CardContent } from "@/components/ui/card" 
-import { useToast } from "@/components/ui/use-toast" 
-import { Eye, EyeOff, Loader2 } from "lucide-react" 
-import axiosInstance from "@/utils/axiosInstance"
+import { useState } from "react"
+import { useNavigate } from "react-router-dom"
+import { Link } from "react-router-dom"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm } from "react-hook-form"
+import * as z from "zod"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Card, CardContent } from "@/components/ui/card"
+import { useToast } from "@/components/ui/use-toast"
+import { Eye, EyeOff, Loader2 } from "lucide-react"
+import { authService } from "@/services/authService"
 import { useAuth } from "@/hooks/use-auth"
 
 // Schéma de validation du formulaire de connexion
@@ -26,8 +26,8 @@ export function LoginForm() {
   const { login } = useAuth() // Hook personnalisé pour gérer l'authentification
   const navigate = useNavigate() // Hook de navigation pour rediriger l'utilisateur après une connexion réussie
   const { toast } = useToast() // Hook pour afficher des notifications utilisateur
-  const [isLoading, setIsLoading] = useState(false) 
-  const [showPassword, setShowPassword] = useState(false) 
+  const [isLoading, setIsLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   // Configuration du formulaire avec validation via Zod et valeurs par défaut
   const form = useForm<LoginFormValues>({
@@ -48,28 +48,29 @@ export function LoginForm() {
     try {
       // Simule une vérification des identifiants (ici "admin@example.com" et "admin123")
 
-      const response = await axiosInstance.post("/auth/login", {
+      // Appel au service d'authentification
+      const { user, token } = await authService.login({
         email: data.email,
         password: data.password,
       });
 
-      const { user, token } = response.data;
+      // @ts-ignore - Le type User du backend correspond à celui du frontend sauf pour le mdp qui est optionnel
       login(user, token);
       navigate("/") // Redirection vers la page d'accueil après la connexion
-      
+
     } catch (error) {
-    // En cas d'exception, on affiche une notification d'erreur générique
-    toast({
-      title: "Erreur de connexion",
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      description: (error as any).response?.data?.message || "Identifiants incorrects. Veuillez réessayer.",
-      variant: "destructive",
-    })
-  } finally {
-    // Désactive l'indicateur de chargement, que l'opération soit réussie ou non
-    setIsLoading(false)
+      // En cas d'exception, on affiche une notification d'erreur générique
+      toast({
+        title: "Erreur de connexion",
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        description: (error as any).response?.data?.message || "Identifiants incorrects. Veuillez réessayer.",
+        variant: "destructive",
+      })
+    } finally {
+      // Désactive l'indicateur de chargement, que l'opération soit réussie ou non
+      setIsLoading(false)
+    }
   }
-}
 
   return (
     <Card>

@@ -8,8 +8,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent } from "@/components/ui/card" // Utilisation de react-icons
 import { Plus, Trash } from "lucide-react"
-import axiosInstance from "@/utils/axiosInstance"
 import { toast } from "@/components/ui/use-toast"
+import { demandeService } from "@/services/demandeService"
 
 // Définir le schéma de validation avec Zod
 const formSchema = z.object({
@@ -58,40 +58,53 @@ export function DemandeForm() {
 
   // Fonction pour soumettre le formulaire
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-
     try {
-      // Affiche un message de chargement ou une notification de début de requête
-
       const user = JSON.parse(localStorage.getItem('user') || '{}');
-
-      console.log([values, { employeId: user.id }])
-      // Effectuer la requête axios (remplacer l'URL et les données selon tes besoins)
-      const response = await axiosInstance.post('/demande', [values, { employeId: user.id }]);
-      // Vérification de la réponse
-      if (response.status === 201) {
-        // Afficher un toast de succès après la réponse
-        toast({
-          title: "Succès",
-          description: "Enregistrement avec succès.",
-        });
-        form.reset();
-
-      } else {
-        // En cas d'erreur (status code non 200)
+      if (!user.id) {
         toast({
           title: "Erreur",
-          description: `Une erreur s'est produite : ${response.statusText}`,
+          description: "Utilisateur non identifié. Veuillez vous reconnecter.",
           variant: "destructive",
         });
+        return;
       }
-    } catch (error) {
-      // Gérer les erreurs (échec de la requête)
+
+      // Mapping pour la priorité
+      const priorityMap: Record<string, string> = {
+        'Faible': 'basse',
+        'Moyen': 'moyenne',
+        'Élevé': 'haute',
+        'Critique': 'urgente'
+      };
+
+      // Créer une demande pour chaque produit
+      const promises = values.products.map(product =>
+        demandeService.create({
+          titre: `${values.title} - ${product.name}`,
+          description: values.description,
+          quantite: parseInt(product.quantity),
+          unite: product.unit,
+          priorite: priorityMap[values.urgency] as any || 'moyenne',
+          categorie: product.type,
+          userId: user.id
+        })
+      );
+
+      await Promise.all(promises);
+
+      toast({
+        title: "Succès",
+        description: "Demandes enregistrées avec succès.",
+      });
+      form.reset();
+
+    } catch (error: any) {
+      console.error(error);
       toast({
         title: "Erreur",
-        description: "Une erreur s'est produite lors de l'enregistrement.",
+        description: error.response?.data?.message || "Une erreur s'est produite lors de l'enregistrement.",
         variant: "destructive",
       });
-      console.error(error);
     }
   };
 
